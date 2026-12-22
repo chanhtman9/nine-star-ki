@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<!--
+  Nine Star Ki birth-year reading
+  Version 1.0.0 (2026-12-22): first release
+  One file, no libraries, no network requests. Birth dates never leave the page.
+  When you change something: update VERSION in the script and add a line here.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1d352b">
+<title>Nine Star Ki birth-year reading</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%232b4a3c'/%3E%3Cpath d='M7 9h18M7 16h7M18 16h7M7 23h18' stroke='%23f4dc7a' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root{
+  --frame:#1d352b; --board:#2b4a3c; --chalk:#f3f2ea; --dust:#c3d0c5;
+  --yellow:#f4dc7a; --pink:#f6b8ae; --line:#5d7c6c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--frame);color:var(--chalk);
+  font:1.125rem/1.6 Optima,Candara,"Gill Sans","Gill Sans MT","Noto Sans",sans-serif;font-variant-numeric:lining-nums}
+.wrap{max-width:68rem;margin:0 auto;padding:clamp(1.25rem,4vw,3.5rem) clamp(1rem,4vw,2.5rem)}
+h1,h2,h3,p,dl,dd{margin:0}
+h1{font-size:clamp(2.1rem,5.5vw,3.5rem);line-height:1.08;font-weight:600;text-wrap:balance}
+h2{font-size:clamp(1.6rem,3.5vw,2.2rem);line-height:1.2;font-weight:600}
+h3{font-size:1.125rem;font-weight:700;color:var(--yellow)}
+a{color:var(--yellow);text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+#reading:focus{outline:none}
+[hidden]{display:none!important}
+
+.top{display:grid;gap:2.25rem}
+.lead{margin-top:1rem;color:var(--dust);max-width:34rem}
+
+form{margin-top:1.75rem}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;font-weight:700;margin-bottom:.5rem}
+.date{display:grid;grid-template-columns:1.6fr .8fr 1.1fr;gap:.6rem;max-width:27rem}
+.date label{font-size:1rem;color:var(--dust)}
+input,select{font-variant-numeric:inherit!important;display:block;width:100%;height:3.1rem;margin-top:.2rem;padding:0 .7rem;
+  font:inherit;color:var(--chalk);background:var(--frame);border:1px solid #87a394;border-radius:4px}
+button{font:inherit;cursor:pointer}
+.go{margin-top:1rem;min-height:3.1rem;padding:.5rem 1.5rem;border:0;border-radius:4px;
+  background:var(--yellow);color:#1d2b22;font-weight:700}
+.go:hover{background:#ffeb9c}
+.err{color:var(--pink);margin-top:.6rem;min-height:1.6em}
+
+.square{display:grid;grid-template-columns:repeat(3,1fr);width:100%;max-width:30rem;
+  background:var(--board);border:10px solid #7c5c3c;border-radius:3px}
+.cell{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:.3rem;padding:.25rem;color:var(--chalk);background:none;border:0;
+  border-right:2px solid var(--line);border-bottom:2px solid var(--line)}
+.cell:nth-child(3n){border-right:0}
+.cell:nth-child(n+7){border-bottom:0}
+.cell:hover{background:#365a4a}
+.cell:focus-visible{outline-offset:-5px}
+.cell b{font-size:clamp(1.8rem,7vw,2.7rem);line-height:1;font-weight:500}
+.cell small{font-size:1rem;line-height:1.2;color:var(--dust)}
+.cell[aria-pressed=true] b{color:var(--yellow)}
+.ring{position:absolute;inset:3%;width:94%;height:94%;fill:none;stroke:var(--yellow);stroke-width:2.5;
+  stroke-linecap:round;pointer-events:none;stroke-dasharray:330;stroke-dashoffset:330;opacity:0}
+.cell[aria-pressed=true] .ring{opacity:1;stroke-dashoffset:0;transition:stroke-dashoffset .7s ease-out}
+.hint{margin-top:.75rem;color:var(--dust);font-size:1rem;max-width:30rem}
+
+.sheet{margin-top:clamp(2rem,5vw,3.5rem);padding:clamp(1.25rem,4vw,2.75rem);background:var(--board);border-radius:3px;scroll-margin-top:1rem}
+.head{display:flex;align-items:center;gap:1.25rem}
+.head .num{font-size:clamp(4rem,12vw,6.5rem);line-height:.9;color:var(--yellow)}
+.tri{width:3.2rem;height:auto;flex:none;stroke:var(--chalk);stroke-width:5;stroke-linecap:round}
+.essence{margin-top:1.1rem;font-size:1.3rem;line-height:1.45;max-width:42rem}
+.work{margin-top:1.25rem;padding-left:1rem;border-left:3px solid var(--yellow);color:var(--dust);max-width:42rem}
+.work strong{color:var(--chalk)}
+.edge{margin-top:1.25rem;padding:1rem;border:1px dashed var(--pink);max-width:42rem}
+.link{font:inherit;padding:.4rem 0;min-height:2.75rem;background:none;border:0;color:var(--yellow);text-decoration:underline;text-underline-offset:.2em}
+.traits{display:grid;gap:1.5rem 3rem;margin-top:1.75rem}
+.traits .shadow h3{color:var(--pink)}
+.watch{margin-top:1.75rem}
+
+.pair{display:grid;gap:1.75rem 3rem;margin-top:1.75rem}
+.pair h3{font-size:1.35rem;color:var(--chalk)}
+.pair p{margin-top:.5rem}
+.note{margin-top:1.5rem;padding-left:1rem;border-left:3px solid var(--yellow);max-width:44rem}
+footer{margin-top:3rem;color:var(--dust);font-size:1rem;max-width:46rem}
+footer p+p{margin-top:.75rem}
+
+@media (min-width:52rem){
+  .top{grid-template-columns:1fr minmax(0,28rem);gap:4rem;align-items:center}
+  .traits,.pair{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .cell[aria-pressed=true] .ring{transition:none}
+}
+@media print{
+  :root{--frame:#fff;--board:#fff;--chalk:#000;--dust:#333;--yellow:#000;--pink:#000}
+  form,.top,.compare-form{display:none}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="top">
+    <div>
+      <h1>Find your number from the year you were born</h1>
+      <p class="lead">In a 1985 class, Michio Kushi called students to the front by birth year and described nine kinds of people. Enter your birth date to see which group you would have stood with.</p>
+      <form id="f1" novalidate autocomplete="off">
+        <fieldset><legend>Your birth date</legend><div class="date" data-date="a"></div></fieldset>
+        <button class="go">Show my reading</button>
+        <p class="err" id="e1" role="alert"></p>
+      </form>
+    </div>
+    <div>
+      <div class="square" id="square" role="group" aria-label="The nine numbers"></div>
+      <p class="hint">This is the Lo Shu square. Every row, column and diagonal adds up to 15. Tap any number to read about it.</p>
+    </div>
+  </section>
+
+  <section class="sheet" id="reading" tabindex="-1" aria-labelledby="rname" hidden></section>
+
+  <section class="sheet" aria-labelledby="ch">
+    <h2 id="ch">Compare with someone</h2>
+    <p class="lead">Kushi did this with couples and families. Try a partner, a parent or a close friend.</p>
+    <form id="f2" class="compare-form" novalidate autocomplete="off">
+      <fieldset><legend>Their birth date</legend><div class="date" data-date="b"></div></fieldset>
+      <button class="go">Compare us</button>
+      <p class="err" id="e2" role="alert"></p>
+    </form>
+    <div id="pair" aria-live="polite"></div>
+  </section>
+
+  <footer>
+    <p>Nine Star Ki is a traditional East Asian system. No study has shown that birth year shapes personality this way. Treat it as a conversation starter, not as fate or as a basis for decisions.</p>
+    <p>Readings are summarized in new words from <a href="https://www.youtube.com/watch?v=z_Zj0iLB3u8" target="_blank" rel="noopener noreferrer">Your Birth Year Is More Powerful Than You Think</a> by Before the Gurus. This page is not affiliated with the channel or with Michio Kushi's family.</p>
+    <p>Birth dates stay on this page. They are not saved or sent anywhere. Version <span id="ver"></span></p>
+  </footer>
+</main>
+
+<script>
+"use strict";
+const VERSION = "1.0.0";
+const VIDEO = "https://www.youtube.com/watch?v=z_Zj0iLB3u8&t=";
+
+// lines: trigram from top to bottom, 1 = solid, 0 = broken
+const STARS = {
+  1:{name:"Water",at:298,lines:[0,1,0],
+    essence:"You start small and keep going, the way drips become a stream, a river and then the sea.",
+    gift:"You begin things and build them through steady effort. You adapt to nearly any situation.",
+    shadow:"You can hide so well that nobody knows what you want.",
+    daily:"You often prefer to work alone and quietly, with a pride you rarely show. People overlook you early on, then wonder how you got so far.",
+    advice:"Tell someone what you want before they have to guess."},
+  2:{name:"Earth",at:375,lines:[0,0,0],
+    essence:"You are the soil that other things grow in. The old family map calls this number the mother.",
+    gift:"You help people grow. Teaching, caring and cooking come naturally to you.",
+    shadow:"You look after everyone except yourself.",
+    daily:"You remember the birthdays and hold the family together. Constant change wears you down, and a sudden shock can take a long time to get over.",
+    advice:"Put yourself on the list of people you take care of."},
+  3:{name:"Thunder",at:453,lines:[0,0,1],
+    essence:"You are a young tree in spring: quick, lively and eager to begin.",
+    gift:"You are sharp and speak well. Give you one fact and you can work out several more.",
+    shadow:"You aim straight for the goal and skip the steps, so a brilliant start can fall apart halfway.",
+    daily:"You have a dozen exciting projects under way and a few finished ones.",
+    advice:"Make a plan, or work with a steady partner."},
+  4:{name:"Wind",at:529,lines:[1,1,0],
+    essence:"You are a grown tree with wind in its branches. The old family map calls this number the eldest daughter, who already knows how things work.",
+    gift:"People trust you. You bring order, prepare well and are good at trading ideas and goods.",
+    shadow:"Under the polish you may lack confidence, so you change a decision and then change it again.",
+    daily:"Everyone comes to you for advice, and then you go home and worry about what you told them.",
+    advice:"Let other people support you. That is when you grow strongest."},
+  5:{name:"The center",at:610,lines:null,
+    essence:"You sit in the middle of the square with the most concentrated energy of all nine. Kushi's picture for you was king or beggar.",
+    gift:"You can pull everything and everyone around you together.",
+    shadow:"You swing between extremes, and those swings cost you more than they cost others.",
+    daily:"You can run the whole event, then want to talk to nobody for a week. You are stubborn one moment and soft-hearted the next, so people may misread you as selfish.",
+    advice:"Aim for balance. Stop a little before you hit the limit."},
+  6:{name:"Heaven",at:680,lines:[1,1,1],
+    essence:"You keep moving like the turning sky. The old family map calls this number the father.",
+    gift:"You lead. You have a strong will and practical ideas, and you like to finish what you start.",
+    shadow:"Your clear yes or no may not bend, even after the world around it has changed.",
+    daily:"You say little and hate to lose. You may resist the people above you, yet you protect the people below you.",
+    advice:"When things change, look again at a decision you already made."},
+  7:{name:"The lake",at:747,lines:[0,1,1],
+    essence:"You are the celebration after the harvest: joy, pleasure and rest after hard work.",
+    gift:"You are charming, adaptable and easy to talk to. People gather around you.",
+    shadow:"You charm people and hide behind it. Like a flower, you can fade quickly without something steady.",
+    daily:"You are everyone's favorite at the party, and you tell almost no one your real worries. The softness is outside. Inside you are strong and sometimes stubborn.",
+    advice:"Keep a steady routine, and open up to the few people you truly like."},
+  8:{name:"The mountain",at:820,lines:[1,0,0],
+    essence:"You are the storehouse before winter. You build slowly, and your best years tend to come later.",
+    gift:"You think coolly and carefully and have an excellent memory. You may fail, but you don't repeat the mistake.",
+    shadow:"You hold on too long to money, grudges or old plans.",
+    daily:"You are careful about friendship. Once you trust someone, you would give them almost anything.",
+    advice:"If you feel behind, keep going, and let go of one thing you no longer need."},
+  9:{name:"Fire",at:888,lines:[1,0,1],
+    essence:"You are the flame: bright, warm and fast.",
+    gift:"You light up a room and lead naturally. Your ideas are fresh and you act on them at once.",
+    shadow:"You can act before thinking, flare up in anger, and burn out with things half finished.",
+    daily:"You are often stylish and like to be seen. You may move between jobs or places, with more goodbyes than most. Few people see your cool, private side.",
+    advice:"Pause before you act on a new idea, and finish one before you start the next."}
+};
+// Short wording for the compare section: [gift, overused]
+const BRIEF = {
+  1:["steady effort and easy adapting","hiding true wishes"],
+  2:["helping people grow","caring for everyone else first"],
+  3:["quick thinking and fresh starts","skipping steps"],
+  4:["earning trust and making order","second-guessing decisions"],
+  5:["pulling people together","swinging between extremes"],
+  6:["leading and finishing","refusing to bend"],
+  7:["charm and easy conversation","keeping real worries hidden"],
+  8:["patience and a long memory","holding on too long"],
+  9:["bright ideas and fast action","acting before thinking"]
+};
+// Only the pairs the video talks about
+const PAIRS = {
+  "2-6":"The video singles out this pair. Six is the father and two is the mother, and Kushi said that side by side they can build something big.",
+  "1-2":"The video contrasts these two. One adapts easily, while two struggles with change. If plans shift, give the two more time."
+};
+const MONTHS = "January February March April May June July August September October November December".split(" ");
+const $ = id => document.getElementById(id);
+
+function starFor(year){
+  let n = year; const steps = [];
+  while(n > 9){
+    const d = String(n).split("");
+    n = d.reduce((s,x) => s + Number(x), 0);
+    steps.push(d.join(" + ") + " = " + n);
+  }
+  let star = 11 - n;
+  steps.push("11 − " + n + " = " + star);
+  if(star === 10){ star = 1; steps.push("10 becomes 1"); }
+  return {star, steps};
+}
+// The star year begins about February 4. Feb 3 to 5 is close enough to need a warning.
+function reckon(y,m,d){
+  const before = m === 1 || (m === 2 && d < 4);
+  const starYear = before ? y - 1 : y;
+  const r = {birthYear:y, starYear, ...starFor(starYear)};
+  if(m === 2 && d >= 3 && d <= 5){
+    const other = before ? y : y - 1;
+    r.other = {year:other, star:starFor(other).star};
+  }
+  return r;
+}
+function parseDate(k, now = new Date()){
+  const ys = $(k+"y").value.trim(), ds = $(k+"d").value.trim();
+  const m = Number($(k+"m").value), d = Number(ds), y = Number(ys);
+  if(!m) return {error:"Choose a month.", field:k+"m"};
+  if(!/^\d{1,2}$/.test(ds)) return {error:"Enter the day as a number, such as 14.", field:k+"d"};
+  if(!/^\d{4}$/.test(ys) || y < 1900) return {error:"Enter a four-digit year from 1900 on.", field:k+"y"};
+  const t = new Date(y, m-1, d);
+  if(t.getMonth() !== m-1 || t.getDate() !== d) return {error:MONTHS[m-1]+" "+y+" has no day "+d+". Check the day.", field:k+"d"};
+  if(t > now) return {error:"That date is in the future. Check the year.", field:k+"y"};
+  return {y,m,d};
+}
+
+function el(tag, props = {}, ...kids){
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+}
+function svg(cls, viewBox, d){
+  const ns = "http://www.w3.org/2000/svg";
+  const s = document.createElementNS(ns,"svg"), p = document.createElementNS(ns,"path");
+  s.setAttribute("class",cls); s.setAttribute("viewBox",viewBox); s.setAttribute("aria-hidden","true");
+  p.setAttribute("d",d); s.append(p);
+  return s;
+}
+function trigram(lines){
+  return svg("tri","0 0 48 44",lines.map((solid,i) => {
+    const y = 6 + i*16;
+    return solid ? `M4 ${y}H44` : `M4 ${y}H18M30 ${y}H44`;
+  }).join(""));
+}
+
+document.querySelectorAll("[data-date]").forEach(box => {
+  const k = box.dataset.date;
+  const month = el("select",{id:k+"m"}, el("option",{value:"",textContent:"Month"}));
+  MONTHS.forEach((name,i) => month.append(el("option",{value:i+1,textContent:name})));
+  const num = (id,len) => el("input",{id, type:"text", inputMode:"numeric", maxLength:len, autocomplete:"off"});
+  box.append(
+    el("label",{},"Month",month),
+    el("label",{},"Day",num(k+"d",2)),
+    el("label",{},"Year",num(k+"y",4)));
+});
+
+[4,9,2,3,5,7,8,1,6].forEach(n => {
+  const b = el("button",{type:"button",className:"cell"},
+    el("b",{textContent:n}), el("small",{textContent:STARS[n].name}),
+    svg("ring","0 0 100 100","M58 6C28 2 5 22 6 52C7 80 30 95 54 94C80 93 96 74 94 47C92 22 72 6 44 9"));
+  b.dataset.n = n;
+  b.setAttribute("aria-pressed","false");
+  b.addEventListener("click",() => showReading(n));
+  $("square").append(b);
+});
+
+let mine = null;
+
+function showReading(n, result){
+  const s = STARS[n], box = $("reading");
+  document.querySelectorAll(".cell").forEach(c => c.setAttribute("aria-pressed", String(Number(c.dataset.n) === n)));
+  const head = el("div",{className:"head"}, el("span",{className:"num",textContent:n}));
+  if(s.lines) head.append(trigram(s.lines));
+  head.append(el("h2",{id:"rname",textContent:s.name}));
+  box.replaceChildren(head, el("p",{className:"essence",textContent:s.essence}));
+
+  if(result){
+    const w = el("div",{className:"work"});
+    if(result.starYear !== result.birthYear)
+      w.append(el("p",{textContent:`You were born before February 4, so you count as ${result.starYear}, not ${result.birthYear}.`}));
+    w.append(el("p",{}, el("strong",{textContent:"How we got it: "}), result.steps.join(", then ") + "."));
+    box.append(w);
+    if(result.other){
+      const o = result.other;
+      const b = el("button",{type:"button",className:"link",textContent:`Read number ${o.star}, ${STARS[o.star].name}`});
+      b.addEventListener("click",() => showReading(o.star));
+      box.append(el("div",{className:"edge"},
+        el("p",{textContent:`Your birthday falls right at the changeover. The exact moment moves a little by year and time zone, so you could also be a ${o.star}. Read both and see which fits.`}), b));
+    }
+  }
+  const part = (title,text,cls="") => el("div",{className:cls}, el("h3",{textContent:title}), el("p",{textContent:text}));
+  box.append(
+    el("div",{className:"traits"},
+      part("Your gift",s.gift), part("Your gift, overused",s.shadow,"shadow"),
+      part("In daily life",s.daily), part("What to try",s.advice)),
+    el("p",{className:"watch"}, el("a",{href:VIDEO+s.at+"s",target:"_blank",rel:"noopener noreferrer",
+      textContent:`Watch the number ${n} chapter (${Math.floor(s.at/60)}:${String(s.at%60).padStart(2,"0")})`})));
+  box.hidden = false;
+  box.focus({preventScroll:true});
+  box.scrollIntoView({block:"start"});
+}
+
+function readForm(k, errId){
+  const p = parseDate(k);
+  $(errId).textContent = p.error || "";
+  ["m","d","y"].forEach(x => $(k+x).removeAttribute("aria-invalid"));
+  if(p.error){ $(p.field).setAttribute("aria-invalid","true"); $(p.field).focus(); return null; }
+  return reckon(p.y,p.m,p.d);
+}
+
+$("f1").addEventListener("submit", e => {
+  e.preventDefault();
+  const r = readForm("a","e1");
+  if(!r) return;
+  mine = r;
+  $("pair").replaceChildren();
+  showReading(r.star, r);
+});
+
+$("f2").addEventListener("submit", e => {
+  e.preventDefault();
+  $("pair").replaceChildren();
+  if(!mine){
+    $("e2").textContent = "Enter your own birth date at the top and choose Show my reading first.";
+    $("am").focus();
+    return;
+  }
+  const r = readForm("b","e2");
+  if(!r) return;
+  const a = mine.star, b = r.star;
+  const col = (who,n) => el("div",{},
+    el("h3",{textContent:`${who}: ${n}, ${STARS[n].name}`}),
+    el("p",{textContent:"Gift: " + BRIEF[n][0] + "."}),
+    el("p",{textContent:"Overused: " + BRIEF[n][1] + "."}));
+  const key = Math.min(a,b)+"-"+Math.max(a,b);
+  const note = a === b
+    ? "You share a number. In the class, Kushi pointed out strangers with the same number who smiled alike and could have passed for sisters. See whether you two notice it."
+    : PAIRS[key] || "The video doesn't describe this pair. Compare the two readings and ask each other which parts fit.";
+  $("pair").append(el("div",{className:"pair"},col("You",a),col("Them",b)), el("p",{className:"note",textContent:note}));
+  const near = [mine.other && `You could also be a ${mine.other.star}.`, r.other && `They could also be a ${r.other.star}.`].filter(Boolean);
+  if(near.length) $("pair").append(el("p",{className:"edge",textContent:near.join(" ")+" A birthday from February 3 to 5 is close to the changeover."}));
+});
+
+$("ver").textContent = VERSION;
+</script>
+</body>
+</html>
